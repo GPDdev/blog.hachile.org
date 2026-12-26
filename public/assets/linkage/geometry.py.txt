@@ -1,0 +1,106 @@
+"""三等分剪叉椭圆规。Python 3.10+，只用标准库，单位 mm。
+
+运行 python 几何校核.py 重放示例。也可在末尾附加 4 个数 x0 y0 宽 高。
+约束用矩形精确边界判断。扫掠为不大于 1 mm 步距的网格估计。
+"""
+from math import hypot, sqrt, ceil, floor, dist
+from itertools import pairwise
+import sys
+
+A = 110.0
+X0, X1, Y0, Y1 = 20, 520, -40, 460
+END = 35 + 20   # 半个滑块 + 端部预留
+RECTS = [('上下分区', 30,140,120,120), ('左右分区',76,30,62,155),
+         ('较宽长图',80,30,70,155), ('练习方框',75,45,60,60)]
+# 沿 T 到 S 看。A 组向 D 侧斜，B 组向 U 侧斜。
+BARS = [('T','D1'),('U1','P','D2'),('U2','R','D3'),('U3','S'),
+        ('T','U1'),('D1','P','U2'),('D2','R','U3'),('D3','S')]
+
+def limits(x,y,w,h):
+    if min(x,y,w,h) <= 0:
+        raise ValueError('原图左下角必须在第一象限，宽高均须为正数。')
+    return (3*x-(X0+END), X1-END-3*(x+w), 1.5*y-(Y0+END), Y1-END-1.5*(y+h),
+            hypot(x,y/2)-60, 202-hypot(x+w,(y+h)/2))
+
+def nodes(x,y):
+    dx,dy = x,-y/2
+    d = hypot(dx,dy)
+    k = sqrt(A*A-d*d/4)/d
+    # 用滑块和杆长重建菱形的六个外铰。由实际整杆的端点反算 P 和 R。
+    f = dict(T=(0,1.5*y), S=(3*x,0))
+    for j in range(3):
+        u,v = (j+.5)*dx, 1.5*y+(j+.5)*dy
+        f[f'U{j+1}'] = (u-dy*k, v+dx*k)
+        f[f'D{j+1}'] = (u+dy*k, v-dx*k)
+    for j,name in enumerate(('P','R'),1):
+        p,q = f[f'U{j}'],f[f'D{j+1}']
+        f[name]=((p[0]+q[0])/2,(p[1]+q[1])/2)
+    return f
+
+def from_box(p,box):
+    x,y = p
+    l,b,r,t = box
+    return hypot(max(l-x,0,x-r),max(b-y,0,y-t))
+
+def case(label,x,y,w,h):
+    m=limits(x,y,w,h)
+    print(f'\n{label}  P 左下角 ({x:g}, {y:g})  原图 {w:g} × {h:g}  输出 {2*w:g} × {h/2:g}')
+    print(f'S = {3*x:g}..{3*(x+w):g}，T = {1.5*y:g}..{1.5*(y+h):g}，d = {60+m[4]:.2f}..{202-m[5]:.2f}')
+    print(f'左右净距 {x-w:g}，上下净距 {(y-h)/2:g}，正数表示该方向分开。')
+    if min(m) < -1e-9:
+        print('超出建议窗口：', '、'.join(f'{n}差 {-v:.2f}' for n,v in zip(
+            ['S 左端','S 右端','T 下端','T 上端','过折','过伸'],m) if v < -1e-9))
+        return False
+    nx,ny=ceil(w),ceil(h)
+    if nx*ny>120000:
+        raise ValueError('取样范围过大')
+    lowx=lowy=sep=pc=float('inf')
+    highx=highy=float('-inf')
+    err=0.
+    for i in range(nx+1):
+        for j in range(ny+1):
+            u,v=x+i*w/nx,y+j*h/ny
+            z=nodes(u,v)
+            err=max(err,dist(z['P'],(u,v)),dist(z['R'],(2*u,v/2)))
+            # 每根杆每一段均须等长。三孔杆额外验算两外孔间距，排除中心偏离直线。
+            for chain in BARS:
+                for a,b in pairwise(chain):
+                    err=max(err,abs(dist(z[a],z[b])-A))
+                if len(chain)==3:
+                    err=max(err,abs(dist(z[chain[0]],z[chain[2]])-2*A))
+            xx,yy=zip(*z.values())
+            lowx=min(lowx,*xx)
+            lowy=min(lowy,*yy)
+            highx=max(highx,*xx)
+            highy=max(highy,*yy)
+            # 同层相邻平行轴线的法向间距，扣除两块最宽 30 的护腮。
+            d=hypot(u,v/2)
+            sep=min(sep,d*sqrt(1-(d/(2*A))**2)-30)
+            # 只检验穿越所有层的两支笔。两只顶板按 70×70，笔及套管保守取半径 10。
+            s,t=z['S'][0],z['T'][1]
+            for k in ('P','R'):
+                for box in [(-60,t-35,10,t+35),(s-35,-60,s+35,10),
+                            (-50,Y0,-30,Y1),(X0,-50,X1,-30)]:
+                    pc=min(pc,from_box(z[k],box)-10)
+    assert err < 1e-8 and sep>0 and pc>0
+    print(f'通过。{(nx+1)*(ny+1):,} 个位置，杆长与两笔坐标的最大数值残差 {err:.2g} mm。')
+    print(f'同层杆件保守侧向净距 ≥ {sep:.2f}，笔与滑块或轨面平面净距 ≥ {pc:.2f}（限所取样点）。')
+    print(f'活动节点范围 X [{lowx:.1f}, {highx:.1f}]，Y [{lowy:.1f}, {highy:.1f}]。')
+    print(f'含轨道和滑块的建议净空 X [{floor(min(-60,lowx-25))}, {ceil(max(520,highx+25))}]，'
+          f'Y [{floor(min(-60,lowy-25))}, {ceil(max(460,highy+25))}]。另留手部空间。')
+    return True
+
+if __name__=='__main__':
+    print('方案二   名义尺寸几何复核 / mm\n有效窗口 S 75..465，T 15..405，d 60..202。')
+    if len(sys.argv)==5:
+        sys.exit(0 if case('自定义',*map(float,sys.argv[1:])) else 1)
+    if len(sys.argv)!=1:
+        sys.exit('用法：python 几何校核.py [x0 y0 宽 高]')
+    assert min(limits(30,140,120,120))>0
+    assert min(limits(30,140,130,120))<0
+    assert min(limits(25,10,60,60))<0
+    assert min(limits(75,140,80,130))<0
+    for rect in RECTS:
+        assert case(*rect)
+    print('\n判别用矩形边界。取样仅估计名义几何净距，不含翘曲、摩擦、孔隙、胶块、笔夹及操作误差。')
+    print('数值残差用于核对公式，成品精度须按指定点对另行实测。')

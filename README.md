@@ -19,6 +19,12 @@ pnpm new-post my-post
 
 文章位于 `src/content/posts/`。提交并推送到 `main` 后，GitHub Actions 会自动检查、构建并部署站点。
 
+## 文章归档
+
+读者可在[文章归档](https://blog.hachile.org/archive/)按时间浏览随笔、课程笔记、实验报告与创作。旧稿转为 Markdown 时，使用主稿的创建日期填写 `published`，避免批量发布改变文章的时间顺序。
+
+图表保存在 `public/assets/images/posts/<slug>/`。发布前检查图片、脚注、表格和附件链接，并移除封面个人信息、私人对话与本机绝对路径。原文和第三方材料的授权范围与主题代码分开。
+
 ## 首次发布
 
 1. 在 GitHub 创建公开仓库 `GPDdev/blog.hachile.org`。
