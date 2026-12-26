@@ -1,6 +1,6 @@
 ---
 title: "军民共济，铭古烁今"
-published: 2026-03-25
+published: 2025-09-07
 description: "九天军训，四千平米的草地，入学时写下的一篇演讲稿。"
 tags: ["军训", "演讲稿", "同济大学"]
 category: "随笔"
