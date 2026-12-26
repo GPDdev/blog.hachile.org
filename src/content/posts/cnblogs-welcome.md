@@ -10,15 +10,9 @@ draft: false
 comment: false
 ---
 
-> 本文迁移自[博客园原文](https://www.cnblogs.com/gunpowder/p/12463178.html)，保留原始发布日期与当时的内容。
+> 本文迁移自[博客园原文](https://www.cnblogs.com/gunpowder/p/12463178.html)，保留原始发布日期，略去个人资料。
 
 欢迎来到Gunpowder的Blog，这里我先介绍一下我这个蒟蒻：
-
-姓名：不想说
-
-年龄：13岁
-
-年级：初一
 
 爱好：编程、花样跳绳、轮滑、游泳等
 
