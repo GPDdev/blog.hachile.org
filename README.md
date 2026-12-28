@@ -11,6 +11,14 @@ pnpm install
 pnpm dev
 ```
 
+## 背景音乐与特效
+
+点导航栏右上角的音符，再点播放即可听《暮色流萤》。音频按需加载，默认音量为 35%，循环播放。通过站内链接切换文章时，音乐继续播放。刷新页面后需重新点播放。
+
+面板里可以分别开关横幅光影、鼠标拖尾和点击星芒。触屏设备轻点时也有星芒。浏览器会记住音量和特效开关。系统开启“减少动态效果”或进入沉浸阅读时，页面会隐藏这些特效。
+
+配乐由 Sound 生成，网站使用 [MP3 文件](public/assets/music/dusk-fireflies.mp3)。换曲时修改 [音乐配置](src/config/musicConfig.ts) 中的本地曲目和封面路径。横幅动效在 [FireflySky.astro](src/components/features/FireflySky.astro)，鼠标和触屏交互在 [light-effects.ts](src/utils/light-effects.ts)。
+
 ## 写文章
 
 ```bash

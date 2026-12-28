@@ -1,0 +1,92 @@
+---
+// 分散在横幅两侧和下方，留出中央的标题及链接。各页共用同一组位置。
+const lights = Array.from({ length: 32 }, (_, i) => ({
+	left: ((i * 37 + 4) % 97) + 1,
+	top: ((i * 23 + 7) % 63) + 21,
+	delay: (i * 3.73) % 13,
+	speed: 8 + (i % 6),
+	size: 2 + (i % 4),
+})).filter(({ left, top }) => left < 37 || left > 63 || top < 30 || top > 67);
+---
+
+<div id="firefly-sky" aria-hidden="true" hidden>
+	{lights.map(({left, top, delay, speed, size}) => (
+		<i style={`left:${left}%;top:${top}%;animation-delay:-${delay.toFixed(2)}s;animation-duration:${speed}s;width:${size}px;`} />
+	))}
+	<span></span><span></span>
+</div>
+
+<style>
+	#firefly-sky {
+		position: absolute;
+		inset: 0;
+		z-index: 15;
+		overflow: hidden;
+		pointer-events: none;
+		color: #ffda66;
+	}
+	i {
+		position: absolute;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background: #fffde1;
+		box-shadow: 0 0 4px 1px currentColor, 0 0 12px 3px currentColor;
+		animation: drift ease-in-out infinite;
+	}
+	i:nth-child(odd) { animation-direction: reverse; }
+	i:nth-child(3n) { color: #f5ffb0; }
+	@keyframes drift {
+		0%, 100% { transform: translate(0, 20px) scale(.4); opacity: .08; }
+		22% { opacity: 1; }
+		42% { transform: translate(19px, -24px); opacity: .45; }
+		62% { opacity: .95; }
+		75% { transform: translate(-18px, -43px) scale(.8); }
+	}
+	:global(html.dark) i {
+		color: #90deff;
+		background: white;
+		animation-name: twinkle;
+	}
+	:global(html.dark) i:nth-child(3n) { color: #d2aeff; }
+	@keyframes twinkle {
+		0%, 42%, 100% { transform: scale(.3); opacity: .12; }
+		23% { transform: scale(.9); opacity: .95; }
+		72% { transform: scale(.66); opacity: .75; }
+	}
+	span { display: none; }
+	:global(html.dark) span {
+		display: block;
+		position: absolute;
+		top: 15%;
+		right: 4%;
+		width: clamp(80px, 10vw, 160px);
+		height: 2px;
+		background: linear-gradient(to right, white, #91d5ff80 25%, transparent);
+		filter: drop-shadow(0 0 3px #80caff);
+		opacity: 0;
+		animation: shoot 13s linear infinite;
+	}
+	span::before {
+		content: "";
+		position: absolute;
+		top: -1px;
+		width: 4px;
+		height: 4px;
+		background: white;
+		border-radius: 50%;
+		box-shadow: 0 0 8px 2px #acdfff;
+	}
+	:global(html.dark) span:last-child {
+		right: 58%;
+		top: 22%;
+		animation-delay: -7s;
+	}
+	@keyframes shoot {
+		0% { transform: rotate(-27deg) translateX(40%); opacity: 0; }
+		2% { opacity: 1; }
+		10%, 100% { transform: rotate(-27deg) translateX(-285%); opacity: 0; }
+	}
+	.offscreen > * { animation-play-state: paused !important; }
+	@media (max-width: 640px) { i:nth-child(even) { display: none; } }
+	@media (prefers-reduced-motion: reduce) { #firefly-sky { display: none; } }
+</style>

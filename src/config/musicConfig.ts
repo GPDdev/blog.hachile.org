@@ -3,7 +3,7 @@ import type { MusicPlayerConfig } from "../types/musicConfig";
 // 音乐播放器配置
 export const musicPlayerConfig: MusicPlayerConfig = {
 	// 是否在导航栏显示音乐播放器入口
-	showInNavbar: false,
+	showInNavbar: true,
 
 	// 是否在侧边栏显示音乐播放器组件
 	showInSidebar: false,
@@ -12,10 +12,10 @@ export const musicPlayerConfig: MusicPlayerConfig = {
 	mode: "local",
 
 	// 默认音量 (0-1)
-	volume: 0.7,
+	volume: 0.35,
 
 	// 播放模式：'list'=列表循环, 'one'=单曲循环, 'random'=随机播放
-	playMode: "list",
+	playMode: "one",
 
 	// 是否显启用歌词
 	showLyrics: false,
@@ -41,19 +41,25 @@ export const musicPlayerConfig: MusicPlayerConfig = {
 	},
 
 	// 本地音乐配置（当 mode 为 'local' 时使用）
-	// 1. 支持传入歌词文件的路径
-	// lrc: "/assets/music/lrc/使一颗心免于哀伤-哼唱.lrc",
-	// 2. 或者直接填入歌词字符串内容
-	// lrc: "[00:00.00]歌词内容...",
 	local: {
 		playlist: [
 			{
-				name: "使一颗心免于哀伤",
-				artist: "知更鸟 / HOYO-MiX / Chevy",
-				url: "/assets/music/使一颗心免于哀伤-哼唱.mp3",
-				cover: "/assets/music/cover/109951169585655912.webp",
-				lrc: "",
+				name: "暮色流萤",
+				artist: "Hachile Blog",
+				url: "/assets/music/dusk-fireflies.mp3",
+				cover: "/assets/images/soiree.webp",
 			},
 		],
 	},
 };
+
+// 仅一首纯音乐时，导航栏使用精简控制面板，歌单和歌词仍走主题播放器。
+type LocalTrack = NonNullable<
+	NonNullable<MusicPlayerConfig["local"]>["playlist"]
+>[number];
+export const singleTrack: LocalTrack | undefined =
+	musicPlayerConfig.mode === "local" &&
+	musicPlayerConfig.local?.playlist?.length === 1 &&
+	!musicPlayerConfig.showLyrics
+		? musicPlayerConfig.local.playlist[0]
+		: undefined;

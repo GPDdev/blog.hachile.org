@@ -1,0 +1,134 @@
+---
+import { Icon } from "astro-icon/components";
+import { url } from "@/utils/url-utils";
+
+interface Props {
+	track: { name: string; artist: string; cover?: string };
+}
+const { track } = Astro.props;
+---
+
+<div id="blog-music">
+	<div class="flex items-center gap-3">
+		{track.cover && <img class="record" src={url(track.cover)} alt="" width="52" height="52" fetchpriority="low" />}
+		<div class="min-w-0 flex-1">
+			<strong class="block truncate text-base">{track.name}</strong>
+			<span class="block text-xs text-black/70 dark:text-white/75" role="status">{track.artist}</span>
+		</div>
+		<button type="button" class="btn-play btn-regular size-11 rounded-full" aria-label="播放" title="播放">
+			<Icon name="material-symbols:play-arrow-rounded" class="text-3xl" aria-hidden="true" />
+			<Icon name="material-symbols:pause-rounded" class="text-3xl" aria-hidden="true" />
+		</button>
+	</div>
+	<input class="progress mt-2 w-full" type="range" min="0" max="100" step="0.1" value="0" disabled aria-label="播放进度" />
+	<div class="flex items-center justify-between">
+		<span class="time text-xs tabular-nums text-black/70 dark:text-white/75">单曲循环</span>
+		<div class="flex items-center">
+			<button type="button" class="btn-mute btn-plain size-9 rounded-lg" aria-label="静音" title="静音">
+				<Icon name="material-symbols:volume-up-rounded" class="text-xl" aria-hidden="true" />
+				<Icon name="material-symbols:volume-off-rounded" class="text-xl" aria-hidden="true" />
+			</button>
+			<input type="range" value="35" min="0" max="100" class="volume w-24" aria-label="音量" />
+		</div>
+	</div>
+</div>
+
+<script>
+	const player = document.getElementById("blog-music");
+	const music = window.__fireflyMusic;
+	// 导航栏在 Swup 容器外，只需连接一次，切换文章时保留播放位置。
+	if (player && music && !player.dataset.ready) {
+		player.dataset.ready = "true";
+		const play = player.querySelector<HTMLButtonElement>(".btn-play")!;
+		const mute = player.querySelector<HTMLButtonElement>(".btn-mute")!;
+		const progress = player.querySelector<HTMLInputElement>(".progress")!;
+		const volume = player.querySelector<HTMLInputElement>(".volume")!;
+		const time = player.querySelector<HTMLElement>(".time")!;
+		const status = player.querySelector<HTMLElement>('[role="status"]')!;
+		const artist = status.textContent;
+		const trigger = document.getElementById("music-player-switch");
+		function range(input: HTMLInputElement, value: number) {
+			input.value = String(value);
+			input.style.setProperty("--fill", input.value + "%");
+		}
+		const sync = () => {
+			const state = music.getState();
+			trigger?.classList.toggle("is-playing", state.isPlaying);
+			player.classList.toggle("playing", state.isPlaying);
+			play.ariaLabel = play.title = state.isPlaying ? "暂停" : "播放";
+			if (state.isPlaying) status.textContent = artist;
+			const silent = state.isMuted || state.volume === 0;
+			mute.ariaLabel = mute.title = silent ? "取消静音" : "静音";
+			player.classList.toggle("silent", silent);
+			range(volume, state.isMuted ? 0 : state.volume * 100);
+			volume.setAttribute("aria-valuetext", volume.value + "%");
+		};
+		play.addEventListener("click", () => music.togglePlay());
+		mute.addEventListener("click", () => {
+			if (!music.getState().volume) music.setVolume(Number(volume.defaultValue) / 100);
+			else music.toggleMute();
+		});
+		volume.addEventListener("input", () => music.setVolume(volume.valueAsNumber / 100));
+		progress.addEventListener("input", () => {
+			progress.style.setProperty("--fill", progress.value + "%");
+			music.seek(progress.valueAsNumber / 100);
+		});
+		window.addEventListener("fm:play-state", sync);
+		window.addEventListener("fm:volume", sync);
+		window.addEventListener("fm:time", () => {
+			const state = music.getState();
+			if (!state.duration) return;
+			progress.disabled = false;
+			range(progress, state.progress);
+			time.textContent = state.currentTimeStr + " / " + state.durationStr;
+			progress.setAttribute("aria-valuetext", time.textContent);
+		});
+		window.addEventListener("fm:error", () => {
+			status.textContent = "播放失败，请重试";
+		});
+		music.init().then(sync);
+	}
+</script>
+
+<style>
+	.record {
+		width: 3.25rem;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		object-fit: cover;
+		mask-image: radial-gradient(circle, transparent 7%, black 9%);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.record { animation: spin-disc 20s linear infinite paused; }
+		.playing .record { animation-play-state: running; }
+	}
+	@keyframes spin-disc { to { transform: rotate(1turn); } }
+	#blog-music:not(.playing) .btn-play :global(svg:last-child),
+	.playing .btn-play :global(svg:first-child),
+	#blog-music:not(.silent) .btn-mute :global(svg:last-child),
+	.silent .btn-mute :global(svg:first-child) { display: none; }
+	input[type="range"] {
+		--slider-rail: color-mix(in srgb, currentColor 23%, transparent);
+		--slider-fill: var(--btn-content);
+		appearance: none;
+		display: block;
+		height: 1.75rem;
+		background: linear-gradient(to right, var(--slider-fill) var(--fill, 0%), var(--slider-rail) var(--fill, 0%)) center / 100% 4px no-repeat;
+		cursor: pointer;
+	}
+	input::-webkit-slider-thumb {
+		appearance: none;
+		background: var(--slider-fill);
+		width: .8rem;
+		height: .8rem;
+		border-radius: 50%;
+	}
+	input::-moz-range-thumb {
+		background: var(--slider-fill);
+		width: .8rem;
+		height: .8rem;
+		border: 0;
+		border-radius: 50%;
+	}
+	input[type="range"]:disabled { cursor: default; --slider-fill: transparent; }
+</style>

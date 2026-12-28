@@ -104,14 +104,17 @@ const managerConfigStr = JSON.stringify({
 
     // ── State ────────────────────────────────────────────────
     var loadVersion = 0; // incremented on each loadTrack to discard stale play() results
+    var volume = config.volume ?? 0.7;
+    try {
+        var savedVolume = parseFloat(localStorage.getItem('music-player-volume'));
+        if (savedVolume >= 0 && savedVolume <= 1) volume = savedVolume;
+    } catch { /* 存储不可用时使用默认音量 */ }
     var state = {
         playlist: [],
         currentIndex: 0,
         isPlaying: false,
         playMode: 0, // 0: list, 1: one, 2: random
-        volume: localStorage.getItem('music-player-volume') !== null
-            ? parseFloat(localStorage.getItem('music-player-volume'))
-            : (config.volume || 0.7),
+        volume: volume,
         isMuted: false,
         lyrics: [],
         currentLrcIndex: -1,
@@ -124,6 +127,7 @@ const managerConfigStr = JSON.stringify({
     if (config.playMode === 'random') state.playMode = 2;
     else if (config.playMode === 'one') state.playMode = 1;
     else state.playMode = 0;
+    audio.loop = state.playMode === 1;
 
     // ── Event helpers ────────────────────────────────────────
     function emit(name, detail) {
@@ -212,12 +216,7 @@ const managerConfigStr = JSON.stringify({
         audio.src = playUrl;
 
         if (autoPlay) {
-            audio.play().then(function () {
-                if (ver !== loadVersion) return; // stale, discard
-                state.isPlaying = true;
-                state.error = null;
-                emit('fm:play-state', { isPlaying: true });
-            }).catch(function (e) {
+            audio.play().catch(function (e) {
                 if (ver !== loadVersion) return; // stale, discard
                 if (e.name === 'AbortError') return; // interrupted by new load
                 console.warn('Autoplay blocked:', e);
@@ -267,17 +266,14 @@ const managerConfigStr = JSON.stringify({
     // ── Playback controls ────────────────────────────────────
     function togglePlay() {
         if (audio.paused) {
-            audio.play().then(function () {
-                state.isPlaying = true;
-                emit('fm:play-state', { isPlaying: true });
-            }).catch(function (e) {
+            if (audio.error) audio.load();
+            audio.play().catch(function (e) {
                 if (e.name === 'AbortError') return;
+                emit('fm:error', { message: config.i18n.error });
                 console.warn('Playback failed:', e);
             });
         } else {
             audio.pause();
-            state.isPlaying = false;
-            emit('fm:play-state', { isPlaying: false });
         }
     }
 
@@ -308,6 +304,7 @@ const managerConfigStr = JSON.stringify({
 
     function setPlayMode(mode) {
         state.playMode = mode;
+        audio.loop = mode === 1;
         emit('fm:mode', { playMode: mode });
     }
 
@@ -321,7 +318,7 @@ const managerConfigStr = JSON.stringify({
         state.isMuted = false;
         audio.volume = val;
         audio.muted = false;
-        localStorage.setItem('music-player-volume', val.toString());
+        try { localStorage.setItem('music-player-volume', val.toString()); } catch { /* 仅本次有效 */ }
         emit('fm:volume', { volume: val, isMuted: false });
     }
 
@@ -350,6 +347,14 @@ const managerConfigStr = JSON.stringify({
     }
 
     // ── Audio events → broadcast ─────────────────────────────
+    function syncPlayback() {
+        state.isPlaying = !audio.paused && !audio.error;
+        if (state.isPlaying) state.error = null;
+        emit('fm:play-state', { isPlaying: state.isPlaying });
+    }
+    audio.addEventListener('playing', syncPlayback);
+    audio.addEventListener('pause', syncPlayback);
+
     audio.addEventListener('timeupdate', function () {
         if (isNaN(audio.duration)) return;
         var ct = audio.currentTime;
@@ -390,6 +395,11 @@ const managerConfigStr = JSON.stringify({
             tryPlayCurrentTrackUrl(true, ver);
         } else {
             state.error = 'Audio playback error';
+            if (state.playlist.length <= 1) {
+                syncPlayback();
+                emit('fm:error', { message: config.i18n.error });
+                return;
+            }
             emit('fm:error', { message: '播放失败，即将自动跳过...' });
 
             if (errorSkipTimeout) clearTimeout(errorSkipTimeout);

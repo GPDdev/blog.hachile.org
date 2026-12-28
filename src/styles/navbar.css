@@ -298,9 +298,46 @@ body.wallpaper-transparent #navbar-wrapper #navbar[data-full-width="true"] > div
     right: var(--navbar-panel-inset);
 }
 
-/* 音乐面板原本比其它面板再往里 3rem（right-16 对 right-4），保持这个相对关系 */
 #navbar > div #music-nav-panel {
-    right: calc(var(--navbar-panel-inset) + 3rem);
+    right: var(--navbar-panel-inset);
+    max-width: calc(100% - 2rem);
+    max-height: calc(100dvh - 6rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: color-mix(in srgb, var(--float-panel-bg) 83%, transparent) !important;
+}
+
+#music-player-switch .music-bars, #music-player-switch.is-playing svg {
+    display: none;
+}
+#music-player-switch.is-playing .music-bars {
+    color: var(--btn-content);
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 18px;
+}
+.music-bars i {
+    width: 3px;
+    height: 100%;
+    border-radius: 2px;
+    background: currentColor;
+    animation: music-level 750ms ease-in-out infinite alternate;
+}
+.music-bars i:nth-child(2) { animation-delay: -0.75s; }
+.music-bars i:nth-child(3) { animation-delay: -0.35s; }
+.music-bars i:nth-child(4) { animation-delay: -1s; }
+@keyframes music-level {
+    from { transform: scaleY(.28); }
+    to { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .music-bars i { animation: none; }
+    .music-bars i:nth-child(odd) { height: 60%; }
+}
+@media (max-width: 359px) {
+    #navbar > div { padding-inline: .5rem; }
+    #navbar > div > div:first-child > a { padding-inline: .25rem; white-space: nowrap; }
 }
 
 @media (max-width: 767px) {
