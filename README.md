@@ -11,6 +11,10 @@ pnpm install
 pnpm dev
 ```
 
+## 首页背景
+
+首页亮色模式使用 [Matinée](public/assets/images/matinee.webp)，暗色模式使用 [Soirée](public/assets/images/soiree.webp)。两张图片在 [壁纸配置](src/config/backgroundWallpaper.ts) 的 `common.homeBackground` 中指定。首页加载时先显示与图片配色相近的占位背景，内页沿用 `src` 中的默认壁纸。
+
 ## 背景音乐与特效
 
 点导航栏右上角的音符，再点播放即可听《暮色流萤》。音频按需加载，默认音量为 35%，循环播放。通过站内链接切换文章时，音乐继续播放。刷新页面后需重新点播放。

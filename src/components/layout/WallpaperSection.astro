@@ -30,7 +30,26 @@ const homeBackground = backgroundWallpaper.common?.homeBackground;
 <!-- Wallpaper - 如果允许切换则始终渲染，否则只渲染当前模式 -->
 {(state.isWallpaperSwitchable || state.isBannerMode || state.isFullscreenMode || state.isOverlayMode) && (
 <div id="wallpaper-wrapper" class="absolute z-10 w-full overflow-hidden" style="--overlay-opacity: ${backgroundWallpaper.overlay?.opacity ?? 0.8}; --overlay-z-index: ${backgroundWallpaper.overlay?.zIndex ?? -1}; --overlay-blur: ${backgroundWallpaper.overlay?.blur ?? 0}px;">
-<!-- 背景图片显示 -->
+    {homeBackground && (
+        <div class="home-theme-background absolute inset-0 pointer-events-none" aria-hidden="true">
+            <ImageWrapper
+                src={homeBackground.light}
+                class="h-full w-full dark:hidden"
+                position={homeBackground.position}
+                fetchpriority="high"
+                showOverlay={false}
+            />
+            <ImageWrapper
+                src={homeBackground.dark}
+                class="hidden h-full w-full dark:block"
+                position={homeBackground.position}
+                fetchpriority="high"
+                showOverlay={false}
+            />
+        </div>
+    )}
+
+    <!-- 内页壁纸与首页主题图互斥，避免慢加载时两张图片拼在一起。 -->
     {state.hasMultipleImages ? (
     /* 轮播模式：渲染所有图片为 slide-item */
     <div class:list={["relative h-full w-full bg-(--page-bg)", `effect-${state.bannerCarouselEffect}`]} id="banner-images-container"
@@ -187,14 +206,6 @@ const homeBackground = backgroundWallpaper.common?.homeBackground;
             )}
         </noscript>
     </div>
-    )}
-
-    {homeBackground && (
-        <div
-            class="home-theme-background absolute inset-0 pointer-events-none"
-            style={`z-index: 6; --home-background-light: url("${homeBackground.light}"); --home-background-dark: url("${homeBackground.dark}"); --home-background-position: ${homeBackground.position ?? "center"};`}
-            aria-hidden="true"
-        ></div>
     )}
 
     <!-- 壁纸轮播脚本（基于 CSS transition） -->
@@ -483,6 +494,7 @@ const homeBackground = backgroundWallpaper.common?.homeBackground;
         (function initBannerSingle() {
             var container = document.getElementById('banner-images-container');
             if (!container) return;
+            var homeArt = document.querySelector('.home-theme-background');
 
             function materialize(slot, high) {
                 var tpl = slot.querySelector('template');
@@ -518,6 +530,7 @@ const homeBackground = backgroundWallpaper.common?.homeBackground;
             }
 
             function sync() {
+                if (homeArt && document.body.classList.contains('is-home')) return;
                 var all = container.querySelectorAll('.banner-image-slot');
                 var isLg = window.innerWidth >= 1024;
                 for (var i = 0; i < all.length; i++) {
@@ -529,6 +542,8 @@ const homeBackground = backgroundWallpaper.common?.homeBackground;
             }
 
             sync();
+            // Swup 保留横幅，首次从首页进入内页时再加载默认壁纸。
+            if (homeArt) document.addEventListener('swup:content:replace', sync);
 
             if (window.matchMedia) {
                 var lgQuery = window.matchMedia('(min-width: 1024px)');
@@ -640,18 +655,21 @@ const homeBackground = backgroundWallpaper.common?.homeBackground;
 <style is:global>
     .home-theme-background {
         display: none;
-        background-image: var(--home-background-light);
-        background-position: var(--home-background-position);
-        background-repeat: no-repeat;
-        background-size: cover;
+        z-index: 6;
+        background-color: var(--page-bg);
     }
 
     body.is-home .home-theme-background {
         display: block;
     }
 
-    html.dark .home-theme-background {
-        background-image: var(--home-background-dark);
+    body.is-home .home-theme-background ~ #banner-images-container {
+        display: none;
+    }
+
+    @media (scripting: none) {
+        .home-theme-background .lqip-placeholder { display: none; }
+        .home-theme-background img { opacity: 1; }
     }
 </style>
 
